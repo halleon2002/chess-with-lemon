@@ -1,0 +1,16 @@
+# Files in the repo that must not be published by the Cloudflare Worker.
+.git
+.gitignore
+.wrangler
+.nojekyll
+node_modules
+wrangler.jsonc
+CNAME
+README.md
+images/crop.py
+# Unused originals (WebP versions are served). The river GIF is also over
+# Cloudflare's 25 MiB per-file limit and would make the deploy fail.
+images/ct-river.gif
+images/ct-den.png
+images/home-bg-dark.png
+images/home-bg-light.png

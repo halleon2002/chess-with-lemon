@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers, static files only (no server code). Deploy: npx wrangler deploy
+  "name": "chess-with-lemon",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
