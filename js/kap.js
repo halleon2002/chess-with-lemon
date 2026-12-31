@@ -157,7 +157,7 @@
     const winner = KAP.checkWinner(board);
     if (winner) {
       isGameOver = true; updateStatus(); refreshHighlights();
-      setTimeout(() => showGameOver(winner), 300);
+      later(() => showGameOver(winner), 300);
       return;
     }
     currentTurn = KAP.other(currentTurn);

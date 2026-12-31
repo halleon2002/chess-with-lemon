@@ -34,7 +34,7 @@
     --ct-yellow-glow: #f4d35e;
     --text: #eee6d4;
     --text-dim: #9aa0ad;
-    --bg-photo: url("../images/home-bg-dark.png");
+    --bg-photo: url("../images/home-bg-dark.webp");
     --chess-sq-light: #ede0c8;
     --chess-sq-dark: #7a5230;
     --chess-sq-stroke: rgba(238, 230, 212, 0.18);
@@ -60,7 +60,7 @@
     --photo-overlay-4: rgba(255, 255, 255, 0.88);
     --text: #1c222c;
     --text-dim: #5b6472;
-    --bg-photo: url("../images/home-bg-light.png");
+    --bg-photo: url("../images/home-bg-light.webp");
     --chess-sq-light: #ffffff;
     --chess-sq-dark: #ffb6c1;
     --chess-sq-stroke: rgba(28, 34, 44, 0.15);

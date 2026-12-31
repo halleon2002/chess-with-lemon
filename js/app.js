@@ -54,6 +54,15 @@ function isHumanTurn() {
   return currentTurn === humanSide;
 }
 
+// Bumped whenever the current game is abandoned (reset, change mode, leave), so
+// delayed work from the old game (AI reply, capture animation, game-over panel)
+// never acts on the new one.
+let gameEpoch = 0;
+function later(fn, ms) {
+  const epoch = gameEpoch;
+  setTimeout(() => { if (epoch === gameEpoch) fn(); }, ms);
+}
+
 // ================= Interaction / AI dispatch =================
 function onPointClicked(p) {
   if (isGameOver || !isHumanTurn()) return;
@@ -63,7 +72,7 @@ function onPointClicked(p) {
 function maybeTriggerAI() {
   if (isGameOver) return;
   if (mode === "ai" && currentTurn !== humanSide) {
-    setTimeout(() => aiMove(currentTurn), 550);
+    later(() => aiMove(currentTurn), 550);
   }
 }
 
@@ -75,6 +84,8 @@ function aiMove(side) {
 
 // ================= Reset / mode flow =================
 function resetBoardLocal() {
+  gameEpoch++;
+  lastWinner = null;
   const g = G();
   setBoardMode(g.boardMode || "lattice");
   boardFlipped = computeBoardFlipped();
@@ -112,17 +123,41 @@ function restart() {
   if (mode === "ai") maybeTriggerAI();
 }
 
+// Make the mode screen reflect the current game / side / opponent. In an online
+// match the host decides the game and side, so they can differ from what the
+// joiner last picked here.
+function syncModeScreen() {
+  const g = G();
+  modeScreenTitle.textContent = gameTitleText(g);
+  const sideBtns = sideButtons.querySelectorAll(".mode-btn");
+  sideBtns[0].textContent = sideLabel(g, true);
+  sideBtns[0].dataset.value = "a";
+  sideBtns[1].textContent = sideLabel(g, false);
+  sideBtns[1].dataset.value = "b";
+  sideBtns[0].classList.toggle("active", humanSide === g.sideA.key);
+  sideBtns[1].classList.toggle("active", humanSide === g.sideB.key);
+  const opponent = mode === "local" ? "player" : mode;
+  document.getElementById("opponentButtons").querySelectorAll(".mode-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.value === opponent)
+  );
+  onlinePanel.style.display = mode === "online" ? "block" : "none";
+  startBtn.style.display = mode === "online" ? "none" : "block";
+  updateEloDisplay();
+  updateDifficultyVisibility();
+}
+
 function openModeScreen() {
+  gameEpoch++;
   overlay.classList.remove("show");
   teardownConnection();
-  onlinePanel.style.display = "none";
-  startBtn.style.display = "block";
+  syncModeScreen();
   roomCodeDisplay.style.display = "none";
   setOnlineStatus("");
   startScreen.classList.add("show");
 }
 
 function openGameChoiceScreen() {
+  gameEpoch++;
   teardownConnection();
   startScreen.classList.remove("show");
   overlay.classList.remove("show");
@@ -143,22 +178,9 @@ function selectGame(gameKey) {
   humanSide = g.sideA.key;
   mode = "ai";
   resetScore();
-  modeScreenTitle.textContent = gameTitleText(g);
-  const sideBtns = sideButtons.querySelectorAll(".mode-btn");
-  sideBtns[0].textContent = sideLabel(g, true);
-  sideBtns[0].dataset.value = "a";
-  sideBtns[1].textContent = sideLabel(g, false);
-  sideBtns[1].dataset.value = "b";
-  sideBtns.forEach((b, i) => b.classList.toggle("active", i === 0));
-  onlinePanel.style.display = "none";
-  startBtn.style.display = "block";
-  document.getElementById("opponentButtons").querySelectorAll(".mode-btn").forEach((b, i) =>
-    b.classList.toggle("active", i === 0)
-  );
   gameChoiceScreen.classList.remove("show");
   startScreen.classList.add("show");
-  updateEloDisplay();
-  updateDifficultyVisibility();
+  syncModeScreen();
 }
 
 // ================= Wiring =================
@@ -226,14 +248,17 @@ const langToggleBtn = document.getElementById("langToggle");
 function refreshAllText() {
   applyStaticTranslations();
   langToggleBtn.textContent = lang === "en" ? "VI" : "EN";
-  if (startScreen.classList.contains("show")) {
-    const g = G();
-    modeScreenTitle.textContent = gameTitleText(g);
-    const sideBtns = sideButtons.querySelectorAll(".mode-btn");
-    sideBtns[0].textContent = sideLabel(g, true);
-    sideBtns[1].textContent = sideLabel(g, false);
+  updateEloDisplay();
+  // Landing screen: the title/subtitle set just above are already right.
+  if (!document.body.classList.contains("playing")) {
+    if (startScreen.classList.contains("show")) syncModeScreen();
+    return;
   }
-  if (overlay.classList.contains("show") && lastWinner) renderGameOverPanel(lastWinner);
+  if (startScreen.classList.contains("show")) syncModeScreen();
+  if (overlay.classList.contains("show")) {
+    if (lastWinner) renderGameOverPanel(lastWinner);
+    else renderDrawPanel();
+  }
   applyThemeColors();
   updateStatus();
   updateSubtitle();
@@ -259,11 +284,13 @@ function showLandingUI() {
 (async () => {
   wireGameModules();
 
-  await preloadPieceImages();
-
-  // Lattice geometry ready, but board stays hidden on the home screen
+  // Build the lattice before waiting on images: a player can start a game
+  // while they are still downloading, and every lattice game needs it.
   buildStaticLines();
   buildPoints();
+
+  await preloadPieceImages();
+
   applyStaticTranslations();
   langToggleBtn.textContent = lang === "en" ? "VI" : "EN";
 

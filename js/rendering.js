@@ -859,7 +859,7 @@ async function preloadPieceImages() {
       animateMove(cur, s.landing);
       animateCapture(s.mid);
       cur = s.landing;
-      setTimeout(next, 300);
+      later(next, 300);
     }
     next();
   }
@@ -1059,12 +1059,17 @@ async function preloadPieceImages() {
     renderScoreLine();
   }
 
-  function showDraw() {
+  function renderDrawPanel() {
     overlay.classList.add("show");
     overlayTitle.textContent = t("drawTitle");
     overlayTitle.className = "";
     overlaySubtitle.textContent = t("chessStalemate");
     renderScoreLine();
+  }
+
+  function showDraw() {
+    lastWinner = null;
+    renderDrawPanel();
     maybeUpdateEloAfterGame(0.5);
     // isGameOver is already true by now — reveal the move list on phone,
     // where updateMoveHistoryDisplay() kept it hidden during play.

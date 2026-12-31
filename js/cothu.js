@@ -175,11 +175,14 @@
   }
 
   function ctMinimax(board, depth, alpha, beta, side, rootSide) {
-    const winner = CT.checkWinner(board, side);
-    if (winner) return winner === rootSide ? 100000 + depth : -100000 - depth;
-    if (depth === 0) return ctEvaluate(board, rootSide);
+    const lost = side === rootSide ? -100000 - depth : 100000 + depth;
+    if (depth === 0) return CT.checkWinner(board, side) ? lost : ctEvaluate(board, rootSide);
 
-    const moves = ctOrderMoves(board, ctAllLegalMoves(board, side));
+    // No moves (or no pieces) left: `side` has lost — same rule as CT.checkWinner.
+    const legal = ctAllLegalMoves(board, side);
+    if (legal.length === 0) return lost;
+
+    const moves = ctOrderMoves(board, legal);
     const maximizing = side === rootSide;
     let best = maximizing ? -Infinity : Infinity;
 
@@ -207,7 +210,7 @@
       const result = CT.applyMove(nb, from, move.to);
       const val = result.wonByDen
         ? 100000 + depth
-        : ctMinimax(nb, depth - 1, -Infinity, Infinity, CT.other(side), side);
+        : ctMinimax(nb, depth - 1, bestScore - 1, Infinity, CT.other(side), side);
       if (val > bestScore) { bestScore = val; bestMoves = [{ from, move }]; }
       else if (val === bestScore) { bestMoves.push({ from, move }); }
     }
@@ -269,14 +272,14 @@ function ctBuildNotation(pieceType, from, to, captured, wonByDen) {
     if (opts.wonByDen) {
       isGameOver = true; lastCtWinWasDen = true;
       updateStatus(); refreshHighlights();
-      setTimeout(() => showGameOver(opts.mover), 300); return;
+      later(() => showGameOver(opts.mover), 300); return;
     }
     currentTurn = CT.other(currentTurn);
     const winner = CT.checkWinner(board, currentTurn);
     if (winner) {
       isGameOver = true; lastCtWinWasDen = false;
       updateStatus(); refreshHighlights();
-      setTimeout(() => showGameOver(winner), 300); return;
+      later(() => showGameOver(winner), 300); return;
     }
     updateStatus(); refreshHighlights();
     if (mode === "ai") maybeTriggerAI();

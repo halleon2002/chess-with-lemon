@@ -221,7 +221,7 @@
     for (const move of moves) {
       const nb = cloneBoard(board);
       ckApplyGenericMove(nb, move);
-      const val = ckMinimax(nb, depth - 1, -Infinity, Infinity, CK.other(side), side);
+      const val = ckMinimax(nb, depth - 1, bestScore - 1, Infinity, CK.other(side), side);
       if (val > bestScore) { bestScore = val; bestMoves = [move]; }
       else if (val === bestScore) { bestMoves.push(move); }
     }
@@ -300,7 +300,7 @@
     const winner = CK.checkWinner(board, currentTurn);
     if (winner) {
       isGameOver = true; updateStatus(); refreshHighlights();
-      setTimeout(() => showGameOver(winner), 300); return;
+      later(() => showGameOver(winner), 300); return;
     }
     updateStatus(); refreshHighlights();
     if (mode === "ai") maybeTriggerAI();

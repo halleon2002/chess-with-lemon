@@ -33,10 +33,16 @@ function randomRoomCode(len) {
   return code;
 }
 
+// Changes on every teardown, so a room still being set up can tell it was abandoned.
+let netSession = 0;
+
 function teardownConnection() {
-  if (peer) { try { peer.destroy(); } catch (e) {} }
+  netSession++;
+  const oldPeer = peer;
+  // Cleared first: destroy() fires "close", which must not look like the friend left.
   peer = null;
   conn = null;
+  if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
   opponentElo = null;
   clearConnectTimeout();
   hideChatUI();
@@ -53,7 +59,9 @@ async function createRoom() {
   const code = randomRoomCode(4);
   roomCodeDisplay.style.display = "none";
   setOnlineStatus(t("creatingRoom"));
+  const session = netSession;
   const iceServers = await getIceServers();
+  if (session !== netSession) return; // left the screen or started over meanwhile
   peer = new Peer(ROOM_PREFIX + code.toLowerCase(), { config: { iceServers } });
   peer.on("open", () => {
     roomCodeDisplay.style.display = "block";
@@ -65,6 +73,14 @@ async function createRoom() {
     }, 30000);
   });
   peer.on("connection", incoming => {
+    if (conn && conn.open) {
+      // Room already has two players — don't let a third replace the friend.
+      incoming.on("open", () => {
+        incoming.send({ type: "roomFull" });
+        setTimeout(() => incoming.close(), 1000);
+      });
+      return;
+    }
     clearConnectTimeout();
     conn = incoming;
     setupConnection();
@@ -81,7 +97,9 @@ async function joinRoom(codeRaw) {
   teardownConnection();
   isHost = false;
   setOnlineStatus(t("connecting"));
+  const session = netSession;
   const iceServers = await getIceServers();
+  if (session !== netSession) return; // left the screen or started over meanwhile
   peer = new Peer({ config: { iceServers } });
   peer.on("open", () => {
     conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
@@ -116,9 +134,17 @@ function logIceDiagnostics() {
   }, 50);
 }
 
+// The mode screen's status line is hidden during a game, so show it there too.
+function reportConnectionLost(text) {
+  setOnlineStatus(text, "error");
+  if (mode === "online" && document.body.classList.contains("playing")) subtitle.textContent = text;
+}
+
 function setupConnection() {
   logIceDiagnostics();
-  conn.on("open", () => {
+  const c = conn;
+  c.on("open", () => {
+    if (conn !== c) { c.close(); return; }
     clearConnectTimeout();
     setOnlineStatus(t("connected"), "success");
     showChatUI();
@@ -128,15 +154,51 @@ function setupConnection() {
       beginOnlineGame();
     }
   });
-  conn.on("data", onData);
-  conn.on("close", () => setOnlineStatus(t("friendDisconnected"), "error"));
-  conn.on("error", () => setOnlineStatus(t("connectionError"), "error"));
+  c.on("data", msg => { if (conn === c) onData(msg); });
+  c.on("close", () => { if (conn === c) reportConnectionLost(t("friendDisconnected")); });
+  c.on("error", () => { if (conn === c) reportConnectionLost(t("connectionError")); });
+}
+
+// A move from the other device is only played if it is that side's turn and the
+// move is legal here; anything else would corrupt or crash this board.
+function isRemoteMoveLegal(msg) {
+  if (!board || isGameOver || currentTurn === humanSide) return false;
+  const ownsPiece = p => {
+    const cell = p && board[p.x] && board[p.x][p.y];
+    return !!cell && cell.owner === currentTurn;
+  };
+  if (!ownsPiece(msg.from)) return false;
+  const reaches = moves => !!msg.to && moves.some(p => samePoint(p, msg.to));
+
+  if (activeGame === "kap") return msg.type === "kapMove" && reaches(KAP.getLegalMoves(board, msg.from));
+  if (activeGame === "cothu") return msg.type === "ctMove" && reaches(CT.getLegalMoves(board, msg.from).map(m => m.to));
+  if (activeGame === "chess") return msg.type === "chessMove" && reaches(CHESS.getLegalMoves(board, msg.from, chessState).map(m => m.to));
+
+  if (msg.type === "ckPlain") return reaches(CK.getPlainMoves(board, msg.from));
+  if (msg.type !== "ckCapture" || !Array.isArray(msg.steps) || !msg.steps.length) return false;
+  const probe = cloneBoard(board);
+  let cur = msg.from;
+  for (const step of msg.steps) {
+    const legal = step && step.mid && step.landing && CK.getCaptures(probe, cur).find(c =>
+      samePoint(c.mid, step.mid) && samePoint(c.landing, step.landing));
+    if (!legal) return false;
+    CK.applyCapture(probe, cur, legal);
+    cur = legal.landing;
+  }
+  return true;
 }
 
 function onData(msg) {
   if (!msg || !msg.type) return;
 
+  if (msg.type === "roomFull") {
+    teardownConnection();
+    setOnlineStatus(t("roomFull"), "error");
+    return;
+  }
+
   if (msg.type === "assignSide") {
+    if (isHost || !GAMES[msg.game]) return;
     activeGame = msg.game;
     humanSide = msg.side;
     opponentElo = msg.elo || blankElo();
@@ -161,7 +223,7 @@ function onData(msg) {
   }
 
   // All move messages go to the active game controller
-  currentModule().applyRemote(msg);
+  if (isRemoteMoveLegal(msg)) currentModule().applyRemote(msg);
 }
 
 function beginOnlineGame() {

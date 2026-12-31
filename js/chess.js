@@ -341,7 +341,7 @@ CHESS.chooseAIMove = function (board, side, chessState, depth) {
     const nb = cloneBoard(board);
     const nState = { enPassantTarget: chessState.enPassantTarget };
     CHESS.applyMove(nb, from, move.to, nState);
-    const val = chessMinimax(nb, nState, depth - 1, -Infinity, Infinity, CHESS.other(side), side);
+    const val = chessMinimax(nb, nState, depth - 1, bestScore - 1, Infinity, CHESS.other(side), side);
     if (val > bestScore) { bestScore = val; bestMoves = [{ from, move }]; }
     else if (val === bestScore) { bestMoves.push({ from, move }); }
   }
@@ -428,11 +428,11 @@ CHESS._finishTurn = function (opts) {
   }
   if (status.status === "checkmate") {
     isGameOver = true; updateStatus(); refreshHighlights();
-    setTimeout(() => showGameOver(status.winner), 300); return;
+    later(() => showGameOver(status.winner), 300); return;
   }
   if (status.status === "stalemate") {
     isGameOver = true; updateStatus(); refreshHighlights();
-    setTimeout(() => showDraw(), 300); return;
+    later(() => showDraw(), 300); return;
   }
   updateStatus(); refreshHighlights();
   if (mode === "ai") maybeTriggerAI();
