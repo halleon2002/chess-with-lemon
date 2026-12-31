@@ -170,6 +170,12 @@ function showGameLink(gameKey, method) {
 function updatePageTitle() {
   const key = gameFromPath(location.pathname);
   document.title = key ? `${gameTitleText(GAMES[key])} · Lemon Together` : "Lemon Together";
+  // The login card covers everything, so it says which game the link opens.
+  document.getElementById("authGame").classList.toggle("hidden", !key);
+  if (key) {
+    document.getElementById("authGameIcon").src = `images/icon-${GAMES[key].slug}.webp`;
+    document.getElementById("authGameName").textContent = gameTitleText(GAMES[key]);
+  }
 }
 
 function openGameChoiceScreen(historyMethod = "pushState") {
@@ -261,7 +267,7 @@ document.getElementById("joinRoomBtn").addEventListener("click", () => {
   joinRoom(document.getElementById("joinCodeInput").value);
 });
 
-document.getElementById("startBtn").addEventListener("click", () => {
+function startGame() {
   teardownConnection();
   startScreen.classList.remove("show");
   showPlayUI();
@@ -269,7 +275,8 @@ document.getElementById("startBtn").addEventListener("click", () => {
   updateSubtitle();
   resetScore();
   restart();
-});
+}
+document.getElementById("startBtn").addEventListener("click", startGame);
 
 document.getElementById("restartBtn").addEventListener("click", restart);
 document.getElementById("overlayRestartBtn").addEventListener("click", restart);
@@ -329,9 +336,19 @@ function showLandingUI() {
 
   applyStaticTranslations();
 
-  // Opened from a game's own link: go straight to that game.
-  const linkedGame = gameFromPath(location.pathname);
-  if (linkedGame) selectGame(linkedGame, null);
+  // Opened from a game's own link: go straight to its board, against the AI
+  // (Change Mode has the other options). Waits for login, because the board
+  // can't be measured while the login screen hides it.
+  let linkedGame = gameFromPath(location.pathname);
+  if (linkedGame) {
+    selectGame(linkedGame, null);
+    auth.onAuthStateChanged(user => {
+      if (!user || !linkedGame) return;
+      // Only once, and not if Back/Forward has moved on to another page.
+      if (gameFromPath(location.pathname) === linkedGame) startGame();
+      linkedGame = null;
+    });
+  }
 
   await preloadPieceImages();
 

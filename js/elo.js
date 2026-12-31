@@ -8,7 +8,14 @@
 // run the same standard Elo formula and write only to its own doc — no
 // client ever needs write access to another user's rating.
 
-const db = firebase.firestore();
+// Ratings are optional: if Firestore is blocked or fails to load (ad blocker,
+// strict network), games must still open, just without saved ratings.
+let db = null;
+try {
+  db = firebase.firestore();
+} catch (e) {
+  console.error("[Elo] Firestore unavailable, ratings are off:", e);
+}
 const ELO_DEFAULT = 1200;
 const ELO_K = 32;
 const ELO_GAMES = ["kap", "checkers", "cothu", "chess"];
@@ -23,6 +30,7 @@ function blankElo() {
 }
 
 async function loadMyElo(uid) {
+  if (!db) { myElo = blankElo(); updateEloDisplay(); return; }
   try {
     const doc = await db.collection("elo").doc(uid).get();
     if (doc.exists) {
@@ -58,7 +66,7 @@ function applyEloResult(game, actualScore) {
   // doc, and every save after that permanently fails with "No document to
   // update". merge:true creates the doc on first use and otherwise only
   // touches this one game's field, leaving the others untouched either way.
-  db.collection("elo").doc(currentUser.uid).set({ [game]: after }, { merge: true })
+  if (db) db.collection("elo").doc(currentUser.uid).set({ [game]: after }, { merge: true })
     .catch(e => console.error("[Elo] failed to save rating:", e));
   updateEloDisplay();
   return { before, after, delta: after - before };

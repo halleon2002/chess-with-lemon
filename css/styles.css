@@ -472,6 +472,14 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
   }
   .auth-input:focus { outline: none; border-color: var(--king-glow); }
 
+  .auth-game { margin-bottom: 14px; }
+  .auth-game-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--king);
+  }
+
   .auth-error {
     min-height: 1.2em;
     color: var(--capture);

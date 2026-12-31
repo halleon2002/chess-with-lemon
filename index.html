@@ -33,6 +33,10 @@
   <!-- Login / signup gate — shown until the user is authenticated -->
   <div class="overlay show" id="authScreen">
     <div class="overlay-card">
+      <div id="authGame" class="auth-game hidden">
+        <img id="authGameIcon" class="mode-screen-icon" src="images/icon-kings-pawns.webp" width="384" height="384" alt="">
+        <div id="authGameName" class="auth-game-name"></div>
+      </div>
       <h2 id="authTitle" data-i18n="authLoginTitle">Log in</h2>
       <form id="authForm">
         <input id="authEmail" class="auth-input" type="email" autocomplete="email" required data-i18n-placeholder="authEmailPlaceholder" placeholder="Email">
