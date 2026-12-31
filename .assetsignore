@@ -4,6 +4,8 @@
 .wrangler
 .nojekyll
 node_modules
+.claude
+tools
 wrangler.jsonc
 CNAME
 README.md

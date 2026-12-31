@@ -10,6 +10,9 @@ There are 4 games (and more may be added later). Thank you for playing!
 - **Cờ Thú (Jungle Chess)** – classic Vietnamese animal chess on 7×9
 - **Chess** – standard rules, castling, en passant, auto-promotion to Queen
 
+Each game has its own link: `/kings-pawns`, `/checkers`, `/co-thu`, `/chess`. Those pages are generated from
+`index.html` by `tools/build-pages.mjs` (runs on every `npx wrangler deploy`), so edit only `index.html`.
+
 Modes: AI, Local 2-player, Online (PeerJS)
 
 ## Code structure (after refactor)

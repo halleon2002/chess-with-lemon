@@ -2,6 +2,7 @@
 const GAMES = {
   kap: {
     key: "kap",
+    slug: "kings-pawns",
     module: null,
     title: { en: "Kings & Pawns", vi: "Vua & Tốt" },
     sideA: { key: "king", label: { en: "King", vi: "Vua" } },
@@ -13,6 +14,7 @@ const GAMES = {
   },
   checkers: {
     key: "checkers",
+    slug: "checkers",
     module: null,
     title: { en: "Checkers", vi: "Cờ Nhào" },
     sideA: { key: "white", label: { en: "White", vi: "Trắng" } },
@@ -24,8 +26,9 @@ const GAMES = {
   },
   cothu: {
     key: "cothu",
+    slug: "co-thu",
     module: null,
-    title: { en: "Cờ Thú (Jungle Chess)", vi: "Cờ Thú" },
+    title: { en: "Jungle Chess", vi: "Cờ Thú" },
     sideA: { key: "top", label: { en: "Red", vi: "Đỏ" } },
     sideB: { key: "bottom", label: { en: "Yellow", vi: "Vàng" } },
     firstTurn: "top",
@@ -35,6 +38,7 @@ const GAMES = {
   },
   chess: {
     key: "chess",
+    slug: "chess",
     module: null,
     title: { en: "Chess", vi: "Cờ Vua" },
     sideA: { key: "white", label: { en: "White", vi: "Trắng" } },
@@ -47,6 +51,13 @@ const GAMES = {
 };
 
 let activeGame = "kap";
+
+// Each game has its own link: /kings-pawns, /checkers, /co-thu, /chess.
+// tools/build-pages.mjs writes one HTML page per slug from index.html.
+function gameFromPath(pathname) {
+  const page = pathname.split("/").pop().replace(/\.html$/, "");
+  return Object.keys(GAMES).find(key => GAMES[key].slug === page) || null;
+}
 
 function G() { return GAMES[activeGame]; }
 function currentModule() { return G().module; }

@@ -200,6 +200,7 @@ function onData(msg) {
   if (msg.type === "assignSide") {
     if (isHost || !GAMES[msg.game]) return;
     activeGame = msg.game;
+    showGameLink(activeGame, "replaceState"); // the host may have picked another game
     humanSide = msg.side;
     opponentElo = msg.elo || blankElo();
     conn.send({ type: "eloHello", elo: myElo || blankElo() });

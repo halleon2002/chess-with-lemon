@@ -1,4 +1,5 @@
 :root {
+    --font-display: 'Cinzel', serif;
     --bg: #14181f;
     --bg-gradient-top: #1e2530;
     --panel: #1c222c;
@@ -66,6 +67,9 @@
     --chess-sq-stroke: rgba(28, 34, 44, 0.15);
   }
 
+  /* Cinzel has no Vietnamese accents; Playfair Display does. */
+  :root[lang="vi"] { --font-display: 'Playfair Display', serif; }
+
   * { box-sizing: border-box; }
 
   body {
@@ -82,7 +86,7 @@
   }
 
   h1 {
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: clamp(1.6rem, 5vw, 2.4rem);
     letter-spacing: 0.04em;
@@ -107,7 +111,7 @@
     border-radius: 14px;
     padding: 10px 22px;
     margin-bottom: 18px;
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
   }
 
   .status-item { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
@@ -150,7 +154,7 @@
   }
 
   .move-history-header {
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: 0.85rem;
     padding: 8px 14px;
@@ -237,7 +241,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
 }
 
   button {
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-size: 0.9rem;
     letter-spacing: 0.03em;
     background: var(--panel);
@@ -274,7 +278,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
   }
 
   .overlay-card h2 {
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-size: 1.7rem;
     margin: 0 0 8px;
   }
@@ -293,7 +297,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
     justify-content: center;
     align-items: center;
     gap: 10px;
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: 1.15rem;
     margin: -6px 0 20px;
@@ -314,7 +318,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
   }
 
   .elo-delta-line {
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: 1rem;
     margin: -6px 0 20px;
@@ -337,49 +341,48 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 14px 10px;
-    font-size: 1.05rem;
+    gap: 10px;
+    padding: 12px 12px 14px;
+    font-family: var(--font-display);
+    letter-spacing: 0.03em;
+    text-align: center;
+    text-decoration: none;
     background: var(--chip-dark);
     border: 1px solid var(--border);
-    text-align: center;
+    border-radius: 16px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
   }
-  .game-pick-btn strong { font-size: 0.92rem; line-height: 1.25; color: var(--king-glow); }
-  .game-pick-btn:hover { border-color: var(--king-glow); background: var(--chip-dark); }
-  .game-pick-btn:hover .game-pick-icon { border-color: var(--king-glow); }
-
-  .game-pick-icon {
-    width: 64px;
-    height: 64px;
-    border-radius: 14px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-soft);
+  .game-pick-btn strong {
     display: flex;
     align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    transition: border-color 0.15s ease;
+    flex: 1;
+    font-size: 0.92rem;
+    line-height: 1.25;
+    color: var(--king-glow);
   }
-  .game-pick-icon svg { width: 72%; height: 72%; display: block; }
+  .game-pick-btn:hover { border-color: var(--king-glow); transform: translateY(-2px); }
+  .game-pick-btn:focus-visible { outline: 2px solid var(--king-glow); outline-offset: 2px; }
 
-  /* Kings & Pawns: a full custom illustration (its own navy/gold palette,
-     not the theme vars) — see the inline SVG in index.html. */
+  /* Game icons are drawn in Canva: images/icon-<slug>.webp */
+  .game-pick-icon {
+    width: 100%;
+    max-width: 140px;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    display: block;
+  }
+  .mode-screen-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+    display: block;
+    margin: 0 auto 12px;
+  }
 
-  /* Checkers: two overlapping discs, light piece over dark piece. */
-  .game-pick-icon-checkers .gpi-a { fill: var(--white-pc); }
-  .game-pick-icon-checkers .gpi-a-line { stroke: var(--black-pc); stroke-width: 2; opacity: 0.35; }
-  .game-pick-icon-checkers .gpi-b { fill: var(--black-pc); }
-  .game-pick-icon-checkers .gpi-b-line { stroke: var(--white-pc); stroke-width: 2; opacity: 0.35; }
-
-  /* Cờ Thú: a full custom cartoon illustration (lion, elephant, panther)
-     with its own palette, not the theme vars — see the inline SVG in index.html. */
-
-  /* Chess: a simple king silhouette, ivory piece with a dark outline. */
-  .game-pick-icon-chess .gpi-a {
-    fill: var(--white-pc);
-    stroke: var(--black-pc);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
+  @media (prefers-reduced-motion: reduce) {
+    .game-pick-btn { transition: none; }
+    .game-pick-btn:hover { transform: none; }
   }
 
   .mode-group { margin-bottom: 18px; text-align: left; }
@@ -431,7 +434,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
   .room-code {
     margin-top: 12px;
     text-align: center;
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-size: 1.8rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -444,7 +447,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
 
   .room-input {
     width: 100%;
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-size: 1.1rem;
     letter-spacing: 0.1em;
     text-align: center;
@@ -613,7 +616,7 @@ svg#board.board-flipped { transform: rotate(180deg); transform-origin: center; }
     justify-content: space-between;
     padding: 10px 14px;
     background: var(--surface-2);
-    font-family: 'Cinzel', serif;
+    font-family: var(--font-display);
     font-weight: 700;
     font-size: 0.9rem;
     border-bottom: 1px solid var(--border);
@@ -722,6 +725,10 @@ body.landing {
     var(--bg-photo) center center / cover no-repeat fixed;
   background-color: var(--bg);
 }
+
+/* The cards carry their own headings; the page title would peek out behind them. */
+body.landing #gameTitle,
+body.landing #subtitle { visibility: hidden; }
 
 body.landing .status-bar,
 body.landing .board-row,

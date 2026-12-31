@@ -1,5 +1,5 @@
 // ================= i18n (English / Vietnamese) =================
-  let lang = "en";
+  let lang = localStorage.getItem("lang") === "vi" ? "vi" : "en";
 
   const I18N = {
     en: {
@@ -11,7 +11,7 @@
       chooseGameSubtitle: "Pick a game below.",
       gcKapTitle: "Kings & Pawns",
       gcCheckersTitle: "Checkers",
-      gcCothuTitle: "Cờ Thú (Jungle Chess)",
+      gcCothuTitle: "Jungle Chess",
       gcChessTitle: "Chess",
       modeScreenSubtitle: "Choose your side and opponent",
       playAsLabel: "Play as",
@@ -166,6 +166,7 @@
   }
 
   function applyStaticTranslations() {
+    document.documentElement.lang = lang; // also picks the heading font (styles.css)
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const key = el.getAttribute("data-i18n");
       if (I18N[lang][key] !== undefined) el.textContent = t(key);

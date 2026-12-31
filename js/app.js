@@ -129,6 +129,7 @@ function restart() {
 function syncModeScreen() {
   const g = G();
   modeScreenTitle.textContent = gameTitleText(g);
+  document.getElementById("modeScreenIcon").src = `images/icon-${g.slug}.webp`;
   const sideBtns = sideButtons.querySelectorAll(".mode-btn");
   sideBtns[0].textContent = sideLabel(g, true);
   sideBtns[0].dataset.value = "a";
@@ -156,7 +157,22 @@ function openModeScreen() {
   startScreen.classList.add("show");
 }
 
-function openGameChoiceScreen() {
+// Keep the address bar and tab title on the current game's own link.
+// gameKey null = the home page. method: "pushState" | "replaceState" | null
+// (null when the browser already changed the address, e.g. Back).
+function showGameLink(gameKey, method) {
+  if (method && gameFromPath(location.pathname) !== gameKey) {
+    history[method](null, "", gameKey ? GAMES[gameKey].slug : "./");
+  }
+  updatePageTitle();
+}
+
+function updatePageTitle() {
+  const key = gameFromPath(location.pathname);
+  document.title = key ? `${gameTitleText(GAMES[key])} · Lemon Together` : "Lemon Together";
+}
+
+function openGameChoiceScreen(historyMethod = "pushState") {
   gameEpoch++;
   teardownConnection();
   startScreen.classList.remove("show");
@@ -165,6 +181,7 @@ function openGameChoiceScreen() {
   showLandingUI();
   gameTitle.textContent = t("appTitle");
   subtitle.textContent = t("chooseGameToBegin");
+  showGameLink(null, historyMethod);
 }
 
 function updateDifficultyVisibility() {
@@ -172,7 +189,14 @@ function updateDifficultyVisibility() {
     (activeGame === "cothu" && mode === "ai") ? "block" : "none";
 }
 
-function selectGame(gameKey) {
+function selectGame(gameKey, historyMethod = "pushState") {
+  // Back/Forward can land here in the middle of another game.
+  gameEpoch++;
+  teardownConnection();
+  overlay.classList.remove("show");
+  roomCodeDisplay.style.display = "none";
+  setOnlineStatus("");
+  showLandingUI();
   activeGame = gameKey;
   const g = G();
   humanSide = g.sideA.key;
@@ -181,11 +205,23 @@ function selectGame(gameKey) {
   gameChoiceScreen.classList.remove("show");
   startScreen.classList.add("show");
   syncModeScreen();
+  showGameLink(gameKey, historyMethod);
 }
 
 // ================= Wiring =================
 document.querySelectorAll(".game-pick-btn").forEach(btn => {
-  btn.addEventListener("click", () => selectGame(btn.dataset.game));
+  btn.addEventListener("click", e => {
+    // Real links: let the browser handle "open in new tab" clicks.
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    selectGame(btn.dataset.game);
+  });
+});
+
+window.addEventListener("popstate", () => {
+  const key = gameFromPath(location.pathname);
+  if (key) selectGame(key, null);
+  else openGameChoiceScreen(null);
 });
 
 function wireToggleGroup(containerId, onChange) {
@@ -241,7 +277,7 @@ document.getElementById("changeModeBtn").addEventListener("click", openModeScree
 document.getElementById("overlayReviewBtn").addEventListener("click", () => {
   overlay.classList.remove("show");
 });
-document.getElementById("backToGameChoice").addEventListener("click", openGameChoiceScreen);
+document.getElementById("backToGameChoice").addEventListener("click", () => openGameChoiceScreen());
 
 // ================= Language toggle =================
 const langToggleBtn = document.getElementById("langToggle");
@@ -249,6 +285,7 @@ function refreshAllText() {
   applyStaticTranslations();
   langToggleBtn.textContent = lang === "en" ? "VI" : "EN";
   updateEloDisplay();
+  updatePageTitle();
   // Landing screen: the title/subtitle set just above are already right.
   if (!document.body.classList.contains("playing")) {
     if (startScreen.classList.contains("show")) syncModeScreen();
@@ -266,6 +303,7 @@ function refreshAllText() {
 }
 langToggleBtn.addEventListener("click", () => {
   lang = lang === "en" ? "vi" : "en";
+  localStorage.setItem("lang", lang);
   refreshAllText();
 });
 
@@ -288,6 +326,12 @@ function showLandingUI() {
   // while they are still downloading, and every lattice game needs it.
   buildStaticLines();
   buildPoints();
+
+  applyStaticTranslations();
+
+  // Opened from a game's own link: go straight to that game.
+  const linkedGame = gameFromPath(location.pathname);
+  if (linkedGame) selectGame(linkedGame, null);
 
   await preloadPieceImages();
 
